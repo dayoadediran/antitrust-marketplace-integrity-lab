@@ -1,0 +1,7 @@
+metric,col,did_2025_real_shock,placebo_did_2024_no_toll,triple_diff_seasonally_adjusted
+CBD Congestion Fee ($/trip),avg_cbd_fee_usd,1.485,0.0,1.485
+Total Rider Cost ($/trip),avg_total_rider_cost_usd,1.923,-2.266,4.188
+Base Passenger Fare ($/trip),avg_base_fare_usd,0.444,-1.899,2.344
+Driver Pay ($/trip),avg_driver_pay_usd,-0.79,-1.715,0.925
+Platform Take-Rate (% of base fare),avg_take_rate_pct,3.54,1.224,2.316
+Average Trip Duration (minutes),avg_trip_minutes,-0.47,-0.43,-0.04

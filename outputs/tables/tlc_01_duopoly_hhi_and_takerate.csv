@@ -1,0 +1,5 @@
+trip_year,platform,total_trips,market_share_pct,market_hhi,total_rider_spend_mm,avg_base_fare_usd,avg_total_rider_cost_usd,avg_driver_pay_usd,avg_take_rate_pct,avg_fare_per_mile_usd,driver_pay_per_active_hr_usd
+2024,Uber,14412503,73.41,6097.0,422.9,24.25,29.34,18.47,23.43,7.23,59.63
+2024,Lyft,5219072,26.59,6097.0,144.6,22.87,27.71,17.49,24.29,6.95,57.75
+2025,Uber,15327570,75.29,6279.0,460.6,24.62,30.05,18.88,22.17,7.37,61.86
+2025,Lyft,5031675,24.71,6279.0,142.1,22.95,28.25,17.73,23.76,7.16,59.55

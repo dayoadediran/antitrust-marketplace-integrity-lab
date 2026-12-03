@@ -1,0 +1,3 @@
+zone_group,hours_observed,uber_lyft_fare_per_mile_corr,uber_lyft_take_rate_corr,mean_uber_minus_lyft_fare_per_mile_usd,mean_uber_take_rate_pct,mean_lyft_take_rate_pct
+Manhattan,744,0.8878,0.0585,1.291,29.69,24.26
+Outer_Boroughs,744,0.8875,0.0188,-0.477,17.73,23.14

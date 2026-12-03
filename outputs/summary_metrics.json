@@ -1,0 +1,196 @@
+{
+  "marl_collusion_simulation": {
+    "p_nash": 1.4729,
+    "pi_nash": 0.22293,
+    "p_monopoly": 1.925,
+    "pi_monopoly": 0.33749,
+    "mean_converged_price": 1.7408,
+    "mean_delta_pct": 77.0,
+    "seeds": [
+      {
+        "seed": 100,
+        "converged_price": 1.7183,
+        "p_nash": 1.4729,
+        "p_monopoly": 1.925,
+        "relative_profit_gain_delta_pct": 73.76,
+        "bot_b_punishment_drop": 0.3487,
+        "post_war_recovery_price": 1.7377
+      },
+      {
+        "seed": 101,
+        "converged_price": 1.7571,
+        "p_nash": 1.4729,
+        "p_monopoly": 1.925,
+        "relative_profit_gain_delta_pct": 82.84,
+        "bot_b_punishment_drop": 0.2712,
+        "post_war_recovery_price": 1.7571
+      },
+      {
+        "seed": 102,
+        "converged_price": 1.7377,
+        "p_nash": 1.4729,
+        "p_monopoly": 1.925,
+        "relative_profit_gain_delta_pct": 77.44,
+        "bot_b_punishment_drop": 0.155,
+        "post_war_recovery_price": 1.7571
+      },
+      {
+        "seed": 103,
+        "converged_price": 1.7338,
+        "p_nash": 1.4729,
+        "p_monopoly": 1.925,
+        "relative_profit_gain_delta_pct": 76.4,
+        "bot_b_punishment_drop": 0.1937,
+        "post_war_recovery_price": 1.7377
+      },
+      {
+        "seed": 104,
+        "converged_price": 1.7571,
+        "p_nash": 1.4729,
+        "p_monopoly": 1.925,
+        "relative_profit_gain_delta_pct": 74.55,
+        "bot_b_punishment_drop": 0.4262,
+        "post_war_recovery_price": 1.8023
+      }
+    ]
+  },
+  "tlc_40m_real_track": {
+    "n_trips_2024": 19663930,
+    "n_trips_2025": 20405666,
+    "total_trips_queried": 40069596,
+    "duopoly_hhi": [
+      {
+        "trip_year": 2024,
+        "platform": "Uber",
+        "total_trips": 14412503,
+        "market_share_pct": 73.41,
+        "market_hhi": 6097.0,
+        "total_rider_spend_mm": 422.9,
+        "avg_base_fare_usd": 24.25,
+        "avg_total_rider_cost_usd": 29.34,
+        "avg_driver_pay_usd": 18.47,
+        "avg_take_rate_pct": 23.43,
+        "avg_fare_per_mile_usd": 7.23,
+        "driver_pay_per_active_hr_usd": 59.63
+      },
+      {
+        "trip_year": 2024,
+        "platform": "Lyft",
+        "total_trips": 5219072,
+        "market_share_pct": 26.59,
+        "market_hhi": 6097.0,
+        "total_rider_spend_mm": 144.6,
+        "avg_base_fare_usd": 22.87,
+        "avg_total_rider_cost_usd": 27.71,
+        "avg_driver_pay_usd": 17.49,
+        "avg_take_rate_pct": 24.29,
+        "avg_fare_per_mile_usd": 6.95,
+        "driver_pay_per_active_hr_usd": 57.75
+      },
+      {
+        "trip_year": 2025,
+        "platform": "Uber",
+        "total_trips": 15327570,
+        "market_share_pct": 75.29,
+        "market_hhi": 6279.0,
+        "total_rider_spend_mm": 460.6,
+        "avg_base_fare_usd": 24.62,
+        "avg_total_rider_cost_usd": 30.05,
+        "avg_driver_pay_usd": 18.88,
+        "avg_take_rate_pct": 22.17,
+        "avg_fare_per_mile_usd": 7.37,
+        "driver_pay_per_active_hr_usd": 61.86
+      },
+      {
+        "trip_year": 2025,
+        "platform": "Lyft",
+        "total_trips": 5031675,
+        "market_share_pct": 24.71,
+        "market_hhi": 6279.0,
+        "total_rider_spend_mm": 142.1,
+        "avg_base_fare_usd": 22.95,
+        "avg_total_rider_cost_usd": 28.25,
+        "avg_driver_pay_usd": 17.73,
+        "avg_take_rate_pct": 23.76,
+        "avg_fare_per_mile_usd": 7.16,
+        "driver_pay_per_active_hr_usd": 59.55
+      }
+    ],
+    "parallel_pricing": [
+      {
+        "zone_group": "Manhattan",
+        "hours_observed": 744,
+        "uber_lyft_fare_per_mile_corr": 0.8878,
+        "uber_lyft_take_rate_corr": 0.0585,
+        "mean_uber_minus_lyft_fare_per_mile_usd": 1.291,
+        "mean_uber_take_rate_pct": 29.69,
+        "mean_lyft_take_rate_pct": 24.26
+      },
+      {
+        "zone_group": "Outer_Boroughs",
+        "hours_observed": 744,
+        "uber_lyft_fare_per_mile_corr": 0.8875,
+        "uber_lyft_take_rate_corr": 0.0188,
+        "mean_uber_minus_lyft_fare_per_mile_usd": -0.477,
+        "mean_uber_take_rate_pct": 17.73,
+        "mean_lyft_take_rate_pct": 23.14
+      }
+    ],
+    "congestion_did": [
+      {
+        "metric": "CBD Congestion Fee ($/trip)",
+        "col": "avg_cbd_fee_usd",
+        "did_2025_real_shock": 1.485,
+        "placebo_did_2024_no_toll": 0.0,
+        "triple_diff_seasonally_adjusted": 1.485
+      },
+      {
+        "metric": "Total Rider Cost ($/trip)",
+        "col": "avg_total_rider_cost_usd",
+        "did_2025_real_shock": 1.923,
+        "placebo_did_2024_no_toll": -2.266,
+        "triple_diff_seasonally_adjusted": 4.188
+      },
+      {
+        "metric": "Base Passenger Fare ($/trip)",
+        "col": "avg_base_fare_usd",
+        "did_2025_real_shock": 0.444,
+        "placebo_did_2024_no_toll": -1.899,
+        "triple_diff_seasonally_adjusted": 2.344
+      },
+      {
+        "metric": "Driver Pay ($/trip)",
+        "col": "avg_driver_pay_usd",
+        "did_2025_real_shock": -0.79,
+        "placebo_did_2024_no_toll": -1.715,
+        "triple_diff_seasonally_adjusted": 0.925
+      },
+      {
+        "metric": "Platform Take-Rate (% of base fare)",
+        "col": "avg_take_rate_pct",
+        "did_2025_real_shock": 3.54,
+        "placebo_did_2024_no_toll": 1.224,
+        "triple_diff_seasonally_adjusted": 2.316
+      },
+      {
+        "metric": "Average Trip Duration (minutes)",
+        "col": "avg_trip_minutes",
+        "did_2025_real_shock": -0.47,
+        "placebo_did_2024_no_toll": -0.43,
+        "triple_diff_seasonally_adjusted": -0.04
+      }
+    ],
+    "bocpd_fee_alerts": [
+      "2025-01-05 00:00:00",
+      "2025-01-14 23:00:00",
+      "2025-01-24 23:00:00"
+    ],
+    "bocpd_spread_alerts": [
+      "2025-01-10 01:00:00",
+      "2025-01-13 04:00:00",
+      "2025-01-16 22:00:00",
+      "2025-01-20 05:00:00",
+      "2025-01-21 04:00:00"
+    ]
+  }
+}

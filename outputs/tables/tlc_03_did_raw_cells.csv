@@ -1,0 +1,9 @@
+study_year,group_name,period,n_trips,avg_cbd_fee_usd,avg_base_fare_usd,avg_total_rider_cost_usd,avg_driver_pay_usd,avg_take_rate_pct,avg_trip_miles,avg_trip_minutes
+2024,Control_Outer_NonCBD,0_Pre_Jan1_4,747960,0.0,17.473,19.8412,14.0887,20.804,3.65,14.2
+2024,Control_Outer_NonCBD,1_Post_Jan6_31,5093685,0.0,16.7315,18.9695,13.5506,21.346,3.535,14.38
+2024,Treated_CBD,0_Pre_Jan1_4,499141,0.0,29.1977,36.9457,20.8873,27.26,4.896,19.51
+2024,Treated_CBD,1_Post_Jan6_31,4539081,0.0,26.5569,33.8084,18.6344,29.026,4.418,19.26
+2025,Control_Outer_NonCBD,0_Pre_Jan1_4,846194,0.0,17.4044,19.7662,15.0868,14.775,3.802,14.2
+2025,Control_Outer_NonCBD,1_Post_Jan6_31,5605696,0.0027,16.6907,18.8943,13.8802,19.294,3.531,14.59
+2025,Treated_CBD,0_Pre_Jan1_4,558296,0.0019,28.7916,36.3315,21.1476,24.188,4.703,18.89
+2025,Treated_CBD,1_Post_Jan6_31,4383522,1.4894,28.5221,37.3824,19.1508,32.247,4.539,18.81
