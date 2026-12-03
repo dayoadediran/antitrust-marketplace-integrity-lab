@@ -1,16 +1,32 @@
 # Antitrust, Marketplace Pricing and Algorithmic Collusion Lab
 
-When two dominant platforms control a city's ride-hail market and surge prices at the same time, how does an economist or pricing team tell normal rush-hour demand apart from true market power or algorithmic price coordination? And when a city introduces a new congestion toll, how do you measure who actually paid for it without getting fooled by holiday seasonality?
+## Background
+In many digital marketplaces, just two platforms handle nearly all customer transactions. In New York City app-based ride-hail, Uber and Lyft account for almost every trip. When riders notice fares surging on both apps during the same hours, or when a city introduces a new congestion toll, competition regulators (**antitrust** teams that watch for unfair market dominance or price coordination) and marketplace pricing teams need hard evidence to separate normal rush-hour supply-and-demand from real pricing power or automated price coordination.
 
-This project answers both questions by combining **40,069,596 real New York City Uber and Lyft trips** (January 2024 and January 2025 public Parquet records from the NYC Taxi & Limousine Commission, queried directly in DuckDB SQL) with a separate **simulated two-bot Q-learning market** that shows how automated pricing software can learn to keep prices high without any human coordination.
+## Objective
+This project studies marketplace concentration, policy price changes, and automated pricing bots to answer four questions:
+1. How concentrated is New York City's ride-hail market, and how much of each fare goes to the platform versus the driver?
+2. When Uber and Lyft raise prices during the same hours, is that driven by shared citywide demand or identical platform fee rules?
+3. Who actually paid for New York City's January 5, 2025 Manhattan congestion toll once normal post-New-Year seasonality is removed, and can a live monitor catch the exact hour pricing shifts?
+4. Can two independent pricing bots learn to hold prices above competitive levels without ever communicating with each other?
+
+## Data used (real vs simulated)
+- **Real marketplace data (Parts 1 to 3):** **40,069,596 real New York City Uber and Lyft trips** published by the NYC Taxi & Limousine Commission (**TLC**), covering **19,663,930 trips in January 2024** and **20,405,666 trips in January 2025** (the month Manhattan's congestion toll launched). Every query runs directly on raw Parquet files in DuckDB SQL.
+- **Simulated pricing bot market (Part 4):** Public trip files never expose private pricing code. To show how regulators audit pricing software, Part 4 simulates two independent **Q-learning** pricing bots competing in a standard demand market across 5 random seeds and 120,000 rounds each.
+
+## Steps taken
+1. **Queried 40.07M real NYC trips in DuckDB SQL:** Measured Uber and Lyft market shares, total rider spending, driver pay, platform fees, and market concentration across January 2024 and January 2025.
+2. **Compared hourly surge fares against platform take-rates across 744 hours (real):** Joined trip pickups to official NYC taxi zones and separated Manhattan from the outer boroughs to test whether fares and platform cuts move together.
+3. **Ran a causal policy test plus a prior-year placebo check on the Jan 5, 2025 congestion toll (real):** Compared before-and-after changes in Manhattan against the outer boroughs (which had no toll), then repeated the exact same January 5 comparison on January 2024 (when no toll existed) to remove New Year's holiday patterns.
+4. **Deployed a live changepoint monitor (real):** Streamed hourly Manhattan fees through **Bayesian Online Changepoint Detection** to test if it catches the policy shift at launch without looking at future hours.
+5. **Trained and stress-tested two independent pricing bots (simulated):** Trained two trial-and-error pricing bots with zero communication between them, then forced one bot to cut price for a single round to test whether its rival automatically retaliated.
 
 ---
 
-## 1. How concentrated is NYC ride-hail? (40.07M real trips)
+## Key findings
 
-In New York City's app-based ride-hail market, Uber and Lyft form a near-complete **duopoly** (a market dominated by just two competitors). Across January 2024 (19.66M rows) and January 2025 (20.41M rows), riders spent over **$1.17 billion** in those two months alone.
-
-Antitrust agencies measure market concentration using the **Herfindahl-Hirschman Index (HHI)**, calculated by squaring each company's market share percentage and summing the results (ranging from 0 for many tiny rivals up to 10,000 for a single monopoly). Under the 2023 US Department of Justice and FTC merger guidelines, any market above **1,800** is flagged as highly concentrated.
+### 1. NYC ride-hail concentration and platform cuts (40.07M real trips)
+Antitrust agencies measure market concentration with the **Herfindahl-Hirschman Index (HHI)**, found by squaring each company's market share percent and adding them up (0 = many tiny rivals, 10,000 = one monopoly). Under US federal merger guidelines, anything above **1,800** is highly concentrated.
 
 | Month | Platform | Clean Trips | Market Share | Market HHI | Rider Spend | Avg Total Rider Cost | Driver Pay | Platform Take-Rate |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -19,27 +35,18 @@ Antitrust agencies measure market concentration using the **Herfindahl-Hirschman
 | Jan 2025 | Uber | 15,327,570 | **75.29%** | **6,279** | $460.6M | $30.05 | $18.88 | 22.17% |
 | Jan 2025 | Lyft | 5,031,675 | 24.71% | **6,279** | $142.1M | $28.25 | $17.73 | 23.76% |
 
-Market HHI rose from **6,097** to **6,279** (+182 points in one year, more than 3.4x the federal high-concentration threshold) as Uber expanded its lead to 75.29%. Notice that citywide, Uber's **platform take-rate** (the share of the base fare kept by the platform rather than paid to the driver: `(base fare - driver pay) / base fare`) actually looked slightly lower than Lyft's (22.17% vs 23.76%). Splitting the city by borough tells a completely different story.
+- Market HHI climbed from **6,097** to **6,279** (more than 3.4x the 1,800 high-concentration line) as Uber grew to 75.29% share across over **$1.17B** in rider spending.
+- Citywide, Uber's **take-rate** (the percent of the base fare kept by the platform instead of paid to the driver: `(base fare - driver pay) / base fare`) looked slightly lower than Lyft's (22.17% vs 23.76%), hiding a major geographic difference inside Manhattan.
 
----
-
-## 2. Parallel surge pricing vs local pricing power (real Jan 2025, 744 hours)
-
-When two platforms raise prices during the same hours, it is easy to jump to conclusions about collusion. A much cleaner check compares **how closely rider fares per mile move together** (which naturally rise and fall with rain, rush hour, and airport traffic) against **how closely each platform's take-rate moves together**:
-
-- **Fares per mile moved almost in lockstep:** Across all 744 hours of January 2025, Uber and Lyft hourly fares per mile had a **0.8878** correlation in Manhattan and **0.8875** in the outer boroughs, reflecting shared citywide demand and traffic shocks.
-- **Take-rates had almost zero correlation:** Over the exact same 744 hours, Uber vs Lyft take-rate correlation was only **0.0585** in Manhattan and **0.0188** outside Manhattan, showing they do not share identical fee formulas.
-- **Strong local pricing power inside Manhattan:** Uber kept **29.69%** of base fares inside Manhattan (charging **+$1.29/mile** more than Lyft on average) while taking only **17.73%** in the outer boroughs (**-$0.48/mile** cheaper than Lyft). Lyft stayed relatively flat across both areas (24.26% vs 23.14%). For a pricing or competition team, that 12-percentage-point geographic split in take-rate is a far sharper indicator of local market power than raw surge correlation.
+### 2. Shared rush-hour surge vs local Manhattan pricing power (real Jan 2025, 744 hours)
+- **Hourly fares per mile moved together tightly:** Uber and Lyft had a **0.8878** correlation in Manhattan and **0.8875** in the outer boroughs, mostly because both apps react to the same rain, rush-hour, and airport demand spikes.
+- **Platform take-rates barely moved together at all:** Over the same 744 hours, Uber vs Lyft take-rate correlation was only **0.0585** in Manhattan and **0.0188** outside Manhattan.
+- **Geographic pricing power:** Uber kept **29.69%** of base fares inside Manhattan (charging **+$1.29/mile** more than Lyft) compared to only **17.73%** in the outer boroughs (**-$0.48/mile** cheaper than Lyft), while Lyft stayed fairly flat (24.26% vs 23.14%).
 
 <p align="center"><img src="outputs/charts/01_nyc_duopoly_hhi_and_surge_sync.png" alt="NYC Uber and Lyft HHI concentration and hourly parallel pricing" width="740"></p>
 
----
-
-## 3. Who paid for the Jan 5, 2025 Manhattan congestion toll? (real 40.07M trips)
-
-On January 5, 2025, New York City began charging a **$1.50 congestion fee** on ride-hail trips inside Manhattan's Central Business District (below 60th Street). To measure **pass-through** (how much of a new tax or toll ends up paid by customers instead of absorbed by platforms or drivers), I used **Difference-in-Differences (DiD)**, comparing the before-and-after change in Manhattan against the before-and-after change in the outer boroughs (which had no toll).
-
-Because January 1 to 4 is New Year's week (when Manhattan fares are normally inflated), a 2025-only comparison can easily confuse holiday cooldown with the toll. Repeating the exact same January 5 comparison on **January 2024** (a **placebo check**, when no congestion toll existed) and subtracting 2024 from 2025 (**Triple-Difference**) isolates the holiday pattern:
+### 3. Who paid the Jan 5, 2025 Manhattan congestion toll? (real 40.07M trips)
+To measure **pass-through** (how much of a new $1.50 toll ends up paid by riders), I used **Difference-in-Differences (DiD)**, comparing the before-and-after shift in Manhattan against the outer boroughs. Because New Year's week (Jan 1 to 4) is unusually pricey in Manhattan, I also ran a **2024 placebo check** (repeating the exact same Jan 5 test on Jan 2024 when no toll existed) and subtracted it (**Triple-Difference**):
 
 | Trip Metric (Real 40.07M Trips) | 2025 Real Toll DiD | 2024 Placebo DiD (No Toll) | Triple-Diff (2025 minus 2024) |
 |---|---:|---:|---:|
@@ -50,20 +57,16 @@ Because January 1 to 4 is New Year's week (when Manhattan fares are normally inf
 | Platform Take-Rate (% of base) | +3.540 pp | +1.224 pp | **+2.316 pp** |
 | Trip Duration (minutes) | -0.47 min | -0.43 min | -0.04 min |
 
-- **Why the 2024 placebo check matters:** In January 2024, Manhattan rider costs normally fell by **-$2.27** relative to outer boroughs once New Year's week ended. In January 2025, instead of cooling down, Manhattan total rider cost rose **+$1.92** against the **+$1.49** toll, putting the seasonally adjusted Triple-Difference at **+$4.19** in rider cost and **+2.32 percentage points** in take-rate, with virtually zero change in trip duration (**-0.04 min**). *(Honest limit: winter weather and transit disruptions can still differ between two single Januarys, so multi-month data would be needed for a permanent long-run estimate.)*
-- **Real-time shift monitoring:** Running **Bayesian Online Changepoint Detection (BOCPD, a live statistical monitor that watches an hourly data stream and alerts the moment the underlying distribution shifts, without peeking at future hours)** on Manhattan's fee series flagged **`2025-01-05 00:00:00`** as its exact first alert at midnight of the toll launch.
+- In 2024 (no toll), Manhattan rider costs normally fell **-$2.27** right after New Year's week. In 2025, rider costs jumped **+$1.92** against the **+$1.49** toll, putting the seasonally adjusted shift at **+$4.19** in total rider cost and **+2.32 percentage points** in platform take-rate, with almost no change in ride duration (**-0.04 min**). *(Honest limit: winter weather and transit events can still vary between two Januarys, so multi-month follow-up is needed for a permanent estimate.)*
+- **Live shift detection:** Running **Bayesian Online Changepoint Detection (BOCPD, a live monitor that alerts the moment an hourly stream jumps)** on Manhattan fees flagged **`2025-01-05 00:00:00`** (exact midnight launch) as its very first alert.
 
 <p align="center"><img src="outputs/charts/02_congestion_did_and_bocpd_monitor.png" alt="Jan 5 2025 NYC congestion toll DiD and BOCPD changepoint monitor" width="740"></p>
 
----
-
-## 4. Can pricing bots learn to collude without communicating? (simulated Q-learning lab)
-
-Public trip records cannot reveal private pricing code. To demonstrate how competition authorities audit automated pricing algorithms, I built a standard two-seller logit-demand market (following Calvano et al., 2020) where two independent **Q-learning bots** (trial-and-error reinforcement-learning agents that remember which prices earned higher profit in the past) competed for **120,000 steps across 5 random seeds** with zero messaging between them:
-
-- **Benchmarks:** Under vigorous competition, rivals settle at the **Nash equilibrium price** (`1.4729`, profit `0.2229`). A coordinated cartel charges the **monopoly price** (`1.9250`, profit `0.3375`).
-- **Tacit algorithmic collusion (simulated):** Across all 5 seeds, the two independent bots converged to an average price of **1.7408**, capturing **77.0%** of the extra profit of a full monopoly cartel (ranging from **73.8% to 82.8%**).
-- **Retaliation audit (simulated):** After freezing the trained bots, forcing Bot A to cut its price down to the competitive Nash level for one round caused **Bot B to automatically retaliate** with a **0.155 to 0.426** price drop in every seed, sparking a brief price war before both climbed back up to ~1.74 to 1.80. Auditing pricing algorithms requires controlled price-cut shock tests, not just reading human emails.
+### 4. Can independent pricing bots learn to keep prices high? (simulated Q-learning lab)
+Two independent **Q-learning bots** (trial-and-error software agents that remember which prices made the most profit) traded for **120,000 rounds across 5 random seeds** with zero messaging:
+- Under normal competition, rivals settle at the competitive **Nash price** (`1.4729`, profit `0.2229`). A single monopoly charges `1.9250` (profit `0.3375`).
+- With zero communication, the two bots settled at an average price of **1.7408**, capturing **77.0%** of monopoly profit gains (range **73.8% to 82.8%** across all 5 seeds).
+- **Retaliation check:** Forcing Bot A to cut its price to the competitive level for 1 round caused **Bot B to automatically slash its price** by **0.155 to 0.426** in every seed, sparking a brief price war before both climbed back up to ~1.74 to 1.80. That shows why auditing automated pricing requires controlled price-cut tests, not just checking human chat logs.
 
 <p align="center"><img src="outputs/charts/03_marl_algorithmic_collusion.png" alt="Simulated Q-learning algorithmic collusion and retaliation audit" width="740"></p>
 
@@ -71,8 +74,8 @@ Public trip records cannot reveal private pricing code. To demonstrate how compe
 
 ## Deeper docs and how to run
 
-- Executive memo: [docs/EXECUTIVE_RISK_MEMO.md](docs/EXECUTIVE_RISK_MEMO.md) | Math walkthrough: [docs/METHODOLOGY_DEEP_DIVE.md](docs/METHODOLOGY_DEEP_DIVE.md)
-- Interactive dashboard: [app/dashboard.py](app/dashboard.py) | DuckDB SQL: `sql/tlc_01..03.sql`
+- Executive memo: [docs/EXECUTIVE_RISK_MEMO.md](docs/EXECUTIVE_RISK_MEMO.md) | Technical guide: [docs/METHODOLOGY_DEEP_DIVE.md](docs/METHODOLOGY_DEEP_DIVE.md)
+- Interactive dashboard: [app/dashboard.py](app/dashboard.py) | SQL: `sql/tlc_01..03.sql`
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
