@@ -1,13 +1,13 @@
 # Antitrust, Marketplace Pricing and Algorithmic Collusion Lab
 
 ## Background
-In many digital marketplaces, just two platforms handle nearly all customer transactions. In New York City app-based ride-hail, Uber and Lyft account for almost every trip. When riders notice fares surging on both apps during the same hours, or when a city introduces a new congestion toll, competition regulators (**antitrust** teams that watch for unfair market dominance or price coordination) and marketplace pricing teams need hard evidence to separate normal rush-hour supply-and-demand from real pricing power or automated price coordination.
+In many digital marketplaces, just two platforms handle nearly all customer transactions. In New York City app-based ride-hail, Uber and Lyft account for almost every trip. When riders notice fares surging on both apps during the same hours, or when a city introduces a new congestion toll, competition regulators (**antitrust** teams that watch for unfair market dominance or price coordination) and marketplace pricing teams need hard evidence to separate normal rush-hour supply-and-demand from local pricing power or automated price coordination.
 
 ## Objective
 This project studies marketplace concentration, policy price changes, and automated pricing bots to answer four questions:
 1. How concentrated is New York City's ride-hail market, and how much of each fare goes to the platform versus the driver?
 2. When Uber and Lyft raise prices during the same hours, is that driven by shared citywide demand or identical platform fee rules?
-3. Who actually paid for New York City's January 5, 2025 Manhattan congestion toll once normal post-New-Year seasonality is removed, and can a live monitor catch the exact hour pricing shifts?
+3. Who actually paid for New York City's January 5, 2025 Manhattan congestion toll, and how reliable is a single-month before-and-after estimate around New Year's week?
 4. Can two independent pricing bots learn to hold prices above competitive levels without ever communicating with each other?
 
 ## Data used (real vs simulated)
@@ -17,8 +17,8 @@ This project studies marketplace concentration, policy price changes, and automa
 ## Steps taken
 1. **Queried 40.07M real NYC trips in DuckDB SQL:** Measured Uber and Lyft market shares, total rider spending, driver pay, platform fees, and market concentration across January 2024 and January 2025.
 2. **Compared hourly surge fares against platform take-rates across 744 hours (real):** Joined trip pickups to official NYC taxi zones and separated Manhattan from the outer boroughs to test whether fares and platform cuts move together.
-3. **Ran a causal policy test plus a prior-year placebo check on the Jan 5, 2025 congestion toll (real):** Compared before-and-after changes in Manhattan against the outer boroughs (which had no toll), then repeated the exact same January 5 comparison on January 2024 (when no toll existed) to remove New Year's holiday patterns.
-4. **Deployed a live changepoint monitor (real):** Streamed hourly Manhattan fees through **Bayesian Online Changepoint Detection** to test if it catches the policy shift at launch without looking at future hours.
+3. **Ran a before-and-after policy test plus a prior-year placebo check on the Jan 5, 2025 congestion toll (real):** Compared Manhattan against the outer boroughs (which had no toll), then repeated the exact same Jan 5 test on January 2024 (no toll) to test whether the method itself holds up across New Year's week.
+4. **Deployed a live changepoint monitor (real):** Streamed hourly Manhattan fees through **Bayesian Online Changepoint Detection** to test if it catches the policy launch without peeking at future hours.
 5. **Trained and stress-tested two independent pricing bots (simulated):** Trained two trial-and-error pricing bots with zero communication between them, then forced one bot to cut price for a single round to test whether its rival automatically retaliated.
 
 ---
@@ -46,7 +46,9 @@ Antitrust agencies measure market concentration with the **Herfindahl-Hirschman 
 <p align="center"><img src="outputs/charts/01_nyc_duopoly_hhi_and_surge_sync.png" alt="NYC Uber and Lyft HHI concentration and hourly parallel pricing" width="740"></p>
 
 ### 3. Who paid the Jan 5, 2025 Manhattan congestion toll? (real 40.07M trips)
-To measure **pass-through** (how much of a new $1.50 toll ends up paid by riders), I used **Difference-in-Differences (DiD)**, comparing the before-and-after shift in Manhattan against the outer boroughs. Because New Year's week (Jan 1 to 4) is unusually pricey in Manhattan, I also ran a **2024 placebo check** (repeating the exact same Jan 5 test on Jan 2024 when no toll existed) and subtracted it (**Triple-Difference**):
+**Plain answer first:** Riders paid essentially **100% of the $1.50 toll** directly through the new fee line (**+$1.485** per trip), and raw 2025 total rider cost in Manhattan rose **+$1.923** relative to the outer boroughs after January 5 (compared with a small **-$0.790** dip in driver pay).
+
+To test whether a simple before-and-after **Difference-in-Differences (DiD)** comparison across January 5 is trustworthy, I also ran a **2024 placebo check** (repeating the exact same Jan 1 to 4 vs Jan 6 to 31 comparison on **January 2024**, when zero congestion toll existed):
 
 | Trip Metric (Real 40.07M Trips) | 2025 Real Toll DiD | 2024 Placebo DiD (No Toll) | Triple-Diff (2025 minus 2024) |
 |---|---:|---:|---:|
@@ -57,7 +59,8 @@ To measure **pass-through** (how much of a new $1.50 toll ends up paid by riders
 | Platform Take-Rate (% of base) | +3.540 pp | +1.224 pp | **+2.316 pp** |
 | Trip Duration (minutes) | -0.47 min | -0.43 min | -0.04 min |
 
-- In 2024 (no toll), Manhattan rider costs normally fell **-$2.27** right after New Year's week. In 2025, rider costs jumped **+$1.92** against the **+$1.49** toll, putting the seasonally adjusted shift at **+$4.19** in total rider cost and **+2.32 percentage points** in platform take-rate, with almost no change in ride duration (**-0.04 min**). *(Honest limit: winter weather and transit events can still vary between two Januarys, so multi-month follow-up is needed for a permanent estimate.)*
+- **What the `-$2.27` 2024 placebo tells us (an honest warning about the method):** Getting a **-$2.27** result in a year with *no toll at all* proves that a naive single-month DiD across New Year's week is **shaky**, because Manhattan fares are unusually high during Jan 1 to 4 and drop sharply afterward.
+- **Why Triple-Diff came out `+$4.19` against a `$1.49` toll:** That `+$4.19` does **not** mean platforms literally charged riders nearly 3x the toll. It happens because Manhattan fares fell `-$2.27` after New Year's in 2024 but rose `+$1.92` in 2025 (`1.92 - (-2.27) = +4.19`). While subtracting 2024 removes recurring New Year's seasonality, year-specific January weather, tourism, and demand still move single-month fares, so the `+$4.19` Triple-Diff should be read as directional evidence of full pass-through rather than an exact causal multiplier.
 - **Live shift detection:** Running **Bayesian Online Changepoint Detection (BOCPD, a live monitor that alerts the moment an hourly stream jumps)** on Manhattan fees flagged **`2025-01-05 00:00:00`** (exact midnight launch) as its very first alert.
 
 <p align="center"><img src="outputs/charts/02_congestion_did_and_bocpd_monitor.png" alt="Jan 5 2025 NYC congestion toll DiD and BOCPD changepoint monitor" width="740"></p>
